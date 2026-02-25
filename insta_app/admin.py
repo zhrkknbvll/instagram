@@ -1,10 +1,6 @@
 from django.contrib import admin
-from django.utils.safestring import mark_safe
-from .models import (
-    Userprofile, Follow, Hashtag, Post,
-    PostContent, PostLike, Comment,
-    CommentLike, Favorite, FavoriteItem
-)
+from .models import (UserProfile, Follow, Hashtag, Post,
+                     PostContent, PostLike, Comment,)
 
 
 class PostContentInline(admin.TabularInline):
@@ -12,41 +8,34 @@ class PostContentInline(admin.TabularInline):
     extra = 1
 
 
-@admin.register(Userprofile)
-class UserprofileAdmin(admin.ModelAdmin):
-    list_display = ('username', 'get_avatar', 'is_official', 'gender', 'date_register')
-    list_filter = ('gender', 'is_official')
-    search_fields = ('username', 'email')
-
-    def get_avatar(self, obj):
-        if obj.avatar:
-            return mark_safe(f'<img src="{obj.avatar.url}" width="50" height="50" style="border-radius:50%;" />')
-        return "Нет фото"
-
-    get_avatar.short_description = "Аватар"
-
+class CommentInline(admin.TabularInline):
+    model = Comment
+    extra = 0
 
 @admin.register(Post)
 class PostAdmin(admin.ModelAdmin):
-    list_display = ('author', 'created_model', 'get_content_count')
-    inlines = [PostContentInline]  # Добавляем загрузку файлов внутрь поста
-    filter_horizontal = ('hashtag', 'user')  # Удобный выбор тегов и отметок пользователей
+    list_display = ('author', 'created_date', 'description_short')
+    search_fields = ('author__username', 'description')
+    list_filter = ('created_date',)
+    inlines = [PostContentInline, CommentInline]
 
-    def get_content_count(self, obj):
-        return obj.postcontent_set.count()
+    def description_short(self, obj):
+        return obj.description[:50] if obj.description else ""
 
-    get_content_count.short_description = "Файлов"
+@admin.register(UserProfile)
+class UserProfileAdmin(admin.ModelAdmin):
+    list_display = ('username', 'email', 'gender', 'is_official', 'date_registered')
+    list_editable = ('is_official',)
+    search_fields = ('username', 'phone_number')
 
+@admin.register(Follow)
+class FollowAdmin(admin.ModelAdmin):
+    list_display = ('follower', 'following', 'created_at')
 
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
-    list_display = ('user', 'post', 'created_date', 'parent')
-    list_filter = ('created_date',)
+    list_display = ('user', 'post', 'created_date')
 
 
-admin.site.register(Follow)
 admin.site.register(Hashtag)
 admin.site.register(PostLike)
-admin.site.register(CommentLike)
-admin.site.register(Favorite)
-admin.site.register(FavoriteItem)
